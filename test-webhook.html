@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Webhook CRM</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 20px; border: 1px solid #ccc; border-radius: 8px; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin: 10px 0; padding: 10px; background: #f8f9fa; border-radius: 4px; white-space: pre-wrap; }
+        .error { background: #f8d7da; color: #721c24; }
+        .success { background: #d4edda; color: #155724; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Teste Direto do Webhook CRM</h1>
+    
+    <div class="test-section" style="background: #fff3cd; border-color: #ffeaa7;">
+        <h3>⚠️ IMPORTANTE: Webhook em Modo de Teste</h3>
+        <p><strong>Status:</strong> O webhook está em modo de teste e precisa ser ativado manualmente.</p>
+        <p><strong>Mensagem do servidor:</strong> "Click the 'Execute workflow' button on the canvas, then try again. (In test mode, the webhook only works for one call after you click this button)"</p>
+        <p><strong>Solução:</strong> Acesse o canvas do Flux e clique em "Execute workflow" antes de testar.</p>
+    </div>
+    
+    <div class="test-section">
+        <h3>Teste 1: Fetch Simples</h3>
+        <button onclick="testSimpleFetch()">Testar Fetch Simples</button>
+        <div id="result1" class="result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>Teste 2: Fetch com CORS</h3>
+        <button onclick="testCorsFetch()">Testar Fetch com CORS</button>
+        <div id="result2" class="result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>Teste 3: XMLHttpRequest</h3>
+        <button onclick="testXHR()">Testar XMLHttpRequest</button>
+        <div id="result3" class="result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>Teste 4: cURL Simulado</h3>
+        <button onclick="showCurlCommand()">Mostrar Comando cURL</button>
+        <div id="result4" class="result"></div>
+    </div>
+
+    <script>
+        const webhookUrl = 'https://flux.masterclassic.app/webhook-test/get-crm-gestao';
+        
+        function logResult(elementId, message, isError = false) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `result ${isError ? 'error' : 'success'}`;
+        }
+        
+        async function testSimpleFetch() {
+            const resultElement = document.getElementById('result1');
+            resultElement.textContent = '🔄 Testando...';
+            
+            try {
+                console.log('🧪 Testando fetch simples para:', webhookUrl);
+                const response = await fetch(webhookUrl);
+                
+                console.log('📡 Resposta:', response);
+                console.log('📡 Status:', response.status);
+                console.log('📡 Headers:', Object.fromEntries(response.headers.entries()));
+                
+                const text = await response.text();
+                console.log('📡 Conteúdo:', text);
+                
+                let data;
+                try {
+                    data = JSON.parse(text);
+                    logResult('result1', `✅ SUCESSO!\nStatus: ${response.status}\nLeads encontrados: ${Array.isArray(data) ? data.length : 'N/A'}\nPrimeiro item: ${JSON.stringify(data[0] || 'N/A', null, 2)}`);
+                } catch (e) {
+                    logResult('result1', `⚠️ JSON inválido\nStatus: ${response.status}\nConteúdo: ${text.substring(0, 500)}`);
+                }
+            } catch (error) {
+                console.error('❌ Erro:', error);
+                logResult('result1', `❌ ERRO: ${error.message}`, true);
+            }
+        }
+        
+        async function testCorsFetch() {
+            const resultElement = document.getElementById('result2');
+            resultElement.textContent = '🔄 Testando...';
+            
+            try {
+                console.log('🧪 Testando fetch com CORS para:', webhookUrl);
+                const response = await fetch(webhookUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'User-Agent': 'MasterClassic-CRM/1.0'
+                    },
+                    mode: 'cors',
+                    cache: 'no-cache'
+                });
+                
+                console.log('📡 Resposta CORS:', response);
+                const text = await response.text();
+                
+                let data;
+                try {
+                    data = JSON.parse(text);
+                    logResult('result2', `✅ CORS FUNCIONANDO!\nStatus: ${response.status}\nLeads encontrados: ${Array.isArray(data) ? data.length : 'N/A'}\nPrimeiro item: ${JSON.stringify(data[0] || 'N/A', null, 2)}`);
+                } catch (e) {
+                    logResult('result2', `⚠️ CORS OK mas JSON inválido\nStatus: ${response.status}\nConteúdo: ${text.substring(0, 500)}`);
+                }
+            } catch (error) {
+                console.error('❌ Erro CORS:', error);
+                logResult('result2', `❌ ERRO CORS: ${error.message}`, true);
+            }
+        }
+        
+        function testXHR() {
+            const resultElement = document.getElementById('result3');
+            resultElement.textContent = '🔄 Testando...';
+            
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', webhookUrl, true);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+            xhr.setRequestHeader('Accept', 'application/json');
+            
+            xhr.onload = function() {
+                console.log('📡 XHR Resposta:', xhr);
+                console.log('📡 XHR Status:', xhr.status);
+                console.log('📡 XHR Conteúdo:', xhr.responseText);
+                
+                try {
+                    const data = JSON.parse(xhr.responseText);
+                    logResult('result3', `✅ XHR FUNCIONANDO!\nStatus: ${xhr.status}\nLeads encontrados: ${Array.isArray(data) ? data.length : 'N/A'}\nPrimeiro item: ${JSON.stringify(data[0] || 'N/A', null, 2)}`);
+                } catch (e) {
+                    logResult('result3', `⚠️ XHR OK mas JSON inválido\nStatus: ${xhr.status}\nConteúdo: ${xhr.responseText.substring(0, 500)}`);
+                }
+            };
+            
+            xhr.onerror = function() {
+                console.error('❌ Erro XHR:', xhr);
+                logResult('result3', `❌ ERRO XHR: ${xhr.statusText || 'Erro de rede'}`, true);
+            };
+            
+            xhr.send();
+        }
+        
+        function showCurlCommand() {
+            const curlCommand = `curl -X GET "${webhookUrl}" \\
+  -H "Content-Type: application/json" \\
+  -H "Accept: application/json" \\
+  -H "User-Agent: MasterClassic-CRM/1.0" \\
+  -v`;
+            
+            logResult('result4', `📋 Comando cURL para teste:\n\n${curlCommand}\n\n💡 Execute este comando no terminal para testar o webhook diretamente.`);
+        }
+        
+        // Teste automático ao carregar a página
+        window.onload = function() {
+            console.log('🚀 Página carregada, iniciando teste automático...');
+            setTimeout(() => {
+                testSimpleFetch();
+            }, 1000);
+        };
+    </script>
+</body>
+</html>

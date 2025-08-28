@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste OpenAI API - MAIA</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .loading { background-color: #fff3cd; color: #856404; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        input { width: 100%; padding: 10px; margin: 5px 0; }
+        textarea { width: 100%; height: 100px; padding: 10px; margin: 5px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Teste OpenAI API - MAIA</h1>
+        
+        <div id="status" class="status loading">Carregando...</div>
+        
+        <div>
+            <h3>Teste de Conexão</h3>
+            <button onclick="testConnection()">Testar Conexão</button>
+            <button onclick="testChat()">Testar Chat</button>
+        </div>
+        
+        <div>
+            <h3>Mensagem de Teste</h3>
+            <textarea id="message" placeholder="Digite sua mensagem...">Olá! Como você pode me ajudar hoje?</textarea>
+            <button onclick="sendMessage()">Enviar</button>
+        </div>
+        
+        <div>
+            <h3>Resposta</h3>
+            <div id="response" style="background: #f8f9fa; padding: 15px; border-radius: 5px; min-height: 100px;">
+                Aguardando resposta...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = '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';
+        
+        function updateStatus(message, type = 'loading') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+        
+        async function testConnection() {
+            updateStatus('Testando conexão...', 'loading');
+            
+            try {
+                const response = await fetch('https://api.openai.com/v1/models', {
+                    headers: {
+                        'Authorization': `Bearer ${API_KEY}`
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    updateStatus(`✅ Conexão bem-sucedida! Modelos disponíveis: ${data.data.length}`, 'success');
+                } else {
+                    const error = await response.json();
+                    updateStatus(`❌ Erro na conexão: ${error.error?.message || response.status}`, 'error');
+                }
+            } catch (error) {
+                updateStatus(`❌ Erro de rede: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testChat() {
+            updateStatus('Testando chat...', 'loading');
+            
+            try {
+                const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_KEY}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-4o-mini',
+                        messages: [
+                            {
+                                role: 'system',
+                                content: 'Você é um assistente útil e amigável.'
+                            },
+                            {
+                                role: 'user',
+                                content: 'Olá! Como você está?'
+                            }
+                        ],
+                        max_tokens: 100
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const content = data.choices[0]?.message?.content;
+                    updateStatus(`✅ Chat funcionando! Resposta: ${content}`, 'success');
+                } else {
+                    const error = await response.json();
+                    updateStatus(`❌ Erro no chat: ${error.error?.message || response.status}`, 'error');
+                }
+            } catch (error) {
+                updateStatus(`❌ Erro de rede: ${error.message}`, 'error');
+            }
+        }
+        
+        async function sendMessage() {
+            const message = document.getElementById('message').value;
+            if (!message.trim()) return;
+            
+            updateStatus('Enviando mensagem...', 'loading');
+            document.getElementById('response').textContent = 'Processando...';
+            
+            try {
+                const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_KEY}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-4o-mini',
+                        messages: [
+                            {
+                                role: 'system',
+                                content: 'Você é o MAIA, um assistente inteligente da Master Classic. Seja útil, profissional e responda em português brasileiro.'
+                            },
+                            {
+                                role: 'user',
+                                content: message
+                            }
+                        ],
+                        max_tokens: 500,
+                        temperature: 0.7
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const content = data.choices[0]?.message?.content;
+                    document.getElementById('response').textContent = content;
+                    updateStatus(`✅ Mensagem enviada com sucesso!`, 'success');
+                } else {
+                    const error = await response.json();
+                    document.getElementById('response').textContent = `Erro: ${error.error?.message || response.status}`;
+                    updateStatus(`❌ Erro ao enviar mensagem: ${error.error?.message || response.status}`, 'error');
+                }
+            } catch (error) {
+                document.getElementById('response').textContent = `Erro de rede: ${error.message}`;
+                updateStatus(`❌ Erro de rede: ${error.message}`, 'error');
+            }
+        }
+        
+        // Teste automático ao carregar
+        window.onload = function() {
+            updateStatus('✅ API Key configurada. Clique em "Testar Conexão" para verificar.', 'success');
+        };
+    </script>
+</body>
+</html>
